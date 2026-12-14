@@ -8,6 +8,8 @@ import { prisma } from "@/lib/prisma";
 import { slugify } from "@/lib/slugify";
 import { syncVendorFromApi } from "@/lib/vendors/sync";
 import { VENDOR_FEED_FIELDS } from "@/lib/vendors/types";
+import { saveManualProduct } from "@/lib/vendors/manual-products";
+import { importProductsFromCsv } from "@/lib/vendors/csv-import";
 import { ROLES, VENDOR_INTEGRATION } from "@/lib/constants";
 
 async function requireAdmin() {
@@ -15,6 +17,8 @@ async function requireAdmin() {
   if (!session?.user || session.user.role !== ROLES.ADMIN) {
     redirect("/");
   }
+  const current = await prisma.user.findUnique({ where: { id: session.user.id }, select: { role: true } });
+  if (current?.role !== ROLES.ADMIN) redirect("/");
   return session.user;
 }
 
@@ -115,55 +119,37 @@ export async function createVendor(
 ): Promise<ActionState> {
   await requireAdmin();
 
-  const name = formData.get("name") as string;
-  const contactEmail = formData.get("contactEmail") as string;
-  const integrationType = formData.get("integrationType") as string;
-  const discreetLabel = (formData.get("discreetLabel") as string) || "Plain Box Co.";
-  const apiBaseUrl = (formData.get("apiBaseUrl") as string) || null;
-  const apiKey = (formData.get("apiKey") as string) || null;
-  const loginEmail = formData.get("loginEmail") as string;
-  const loginPassword = formData.get("loginPassword") as string;
-
-  if (!name || !contactEmail) {
-    return { error: "Vendor name and contact email are required." };
-  }
-  if (integrationType === VENDOR_INTEGRATION.API && !apiBaseUrl) {
-    return { error: "API-integrated vendors need a feed URL." };
-  }
-
-  const vendor = await prisma.vendor.create({
-    data: {
-      name,
-      slug: slugify(`${name}-${Date.now()}`),
-      contactEmail,
-      integrationType,
-      discreetLabel,
-      apiBaseUrl,
-      apiKey,
-    },
-  });
-
-  if (loginEmail && loginPassword) {
-    const existing = await prisma.user.findUnique({ where: { email: loginEmail } });
-    if (existing) {
-      return { error: "Vendor created, but that login email is already taken." };
-    }
-    const passwordHash = await bcrypt.hash(loginPassword, 12);
-    await prisma.user.create({
+  const read = (key: string) => String(formData.get(key) ?? "").trim();
+  const name = read("name"), contactEmail = read("contactEmail"), integrationType = read("integrationType");
+  const discreetLabel = read("discreetLabel") || "Plain Box Co.";
+  const apiBaseUrl = read("apiBaseUrl") || null, apiKey = read("apiKey") || null;
+  const loginEmail = read("loginEmail").toLowerCase();
+  const loginPassword = String(formData.get("loginPassword") ?? "");
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!name || !emailPattern.test(contactEmail)) return { error: "Enter a vendor name and valid contact email." };
+  if (integrationType !== VENDOR_INTEGRATION.MANUAL && integrationType !== VENDOR_INTEGRATION.API) return { error: "Choose a valid integration type." };
+  if (integrationType === VENDOR_INTEGRATION.API && !apiBaseUrl) return { error: "API-integrated vendors need a feed URL." };
+  if ((loginEmail || loginPassword) && (!emailPattern.test(loginEmail) || loginPassword.length < 12)) return { error: "Optional vendor login requires a valid email and a password of at least 12 characters." };
+  if (loginEmail && await prisma.user.findUnique({ where: { email: loginEmail } })) return { error: "That login email is already taken. No vendor was created." };
+  const passwordHash = loginEmail ? await bcrypt.hash(loginPassword, 12) : undefined;
+  try {
+    await prisma.vendor.create({
       data: {
-        name: `${name} (vendor)`,
-        email: loginEmail,
-        passwordHash,
-        role: ROLES.VENDOR,
-        vendorId: vendor.id,
-        dateOfBirth: new Date("1990-01-01"),
-        ageVerified: true,
+        name, slug: slugify(`${name}-${Date.now()}`), contactEmail, integrationType, discreetLabel,
+        apiBaseUrl: integrationType === VENDOR_INTEGRATION.API ? apiBaseUrl : null,
+        apiKey: integrationType === VENDOR_INTEGRATION.API ? apiKey : null,
+        approved: false,
+        ...(passwordHash ? { users: { create: {
+          name: `${name} (vendor)`, email: loginEmail, passwordHash, role: ROLES.VENDOR,
+          dateOfBirth: new Date("1990-01-01"), ageVerified: false,
+        } } } : {}),
       },
     });
+  } catch {
+    return { error: "Could not create the vendor. Check the details and retry." };
   }
-
   revalidatePath("/admin/vendors");
-  return { success: `Vendor "${name}" created.` };
+  return { success: `Vendor "${name}" created. Approve it after reviewing the supplier.` };
 }
 
 export async function toggleVendorApproved(formData: FormData) {
@@ -176,6 +162,8 @@ export async function toggleVendorApproved(formData: FormData) {
     data: { approved: !vendor.approved },
   });
   revalidatePath("/admin/vendors");
+  revalidatePath("/products");
+  revalidatePath("/");
 }
 
 export async function createCategory(
@@ -210,6 +198,7 @@ export async function updateVendor(
   const apiBaseUrl = (formData.get("apiBaseUrl") as string) || null;
   const apiKey = (formData.get("apiKey") as string) || null;
 
+  if (integrationType !== VENDOR_INTEGRATION.MANUAL && integrationType !== VENDOR_INTEGRATION.API) return { error: "Choose a valid integration type." };
   if (!vendorId || !name || !contactEmail) {
     return { error: "Vendor name and contact email are required." };
   }
@@ -232,7 +221,7 @@ export async function updateVendor(
       integrationType,
       discreetLabel,
       apiBaseUrl: integrationType === VENDOR_INTEGRATION.API ? apiBaseUrl : null,
-      apiKey: integrationType === VENDOR_INTEGRATION.API ? apiKey : null,
+      apiKey: integrationType === VENDOR_INTEGRATION.API ? (formData.get("clearKey") === "on" ? null : apiKey || undefined) : null,
       fieldMapping: integrationType === VENDOR_INTEGRATION.API ? fieldMapping : null,
     },
   });
@@ -252,6 +241,9 @@ export async function adminTriggerSync(
   const result = await syncVendorFromApi(vendorId);
 
   revalidatePath(`/admin/vendors/${vendorId}`);
+  revalidatePath("/admin/products");
+  revalidatePath("/products");
+  revalidatePath("/");
   return result.success
     ? { success: `Synced ${result.itemsSynced} products.` }
     : { error: result.message };
@@ -260,11 +252,43 @@ export async function adminTriggerSync(
 export async function adminToggleProductActive(formData: FormData) {
   await requireAdmin();
   const productId = formData.get("productId") as string;
-  const product = await prisma.product.findUnique({ where: { id: productId } });
-  if (!product) return;
+  const product = await prisma.product.findUnique({ where: { id: productId }, include: { vendor: { select: { approved: true } } } });
+  if (!product || (!product.isActive && (!product.vendor.approved || product.price <= 0))) return;
   await prisma.product.update({
     where: { id: productId },
     data: { isActive: !product.isActive },
   });
   revalidatePath("/admin/products");
+  revalidatePath("/products");
+  revalidatePath("/");
+}
+
+
+export async function adminSaveProduct(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const vendorId = String(formData.get("vendorId") ?? "");
+  const productId = String(formData.get("productId") ?? "");
+  if (!vendorId) return { error: "Choose a vendor." };
+  try {
+    const result = await saveManualProduct(vendorId, Object.fromEntries(formData), productId ? "edit" : "create", productId || undefined);
+    revalidatePath("/admin/products");
+    revalidatePath("/products");
+    revalidatePath("/");
+    return result;
+  } catch {
+    return { error: "Unable to save the product. Please retry." };
+  }
+}
+
+export async function adminImportProducts(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const vendorId = String(formData.get("vendorId") ?? "");
+  const file = formData.get("file");
+  if (!vendorId || !(await prisma.vendor.findUnique({ where: { id: vendorId }, select: { id: true } }))) return { error: "Choose a vendor." };
+  if (!(file instanceof File) || !file.size || file.size > 900_000) return { error: "Choose a CSV under 900 KB." };
+  const result = await importProductsFromCsv(vendorId, await file.text());
+  revalidatePath("/admin/products");
+  revalidatePath("/products");
+  revalidatePath("/");
+  return result.errors.length ? { error: `Saved ${result.count}. ${result.errors.length} errors: ${result.errors.slice(0, 5).join(" ")}` } : { success: `Saved ${result.count} products. New items are hidden until activated.` };
 }

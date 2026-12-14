@@ -159,7 +159,7 @@ export default async function HomePage() {
                 Something exclusive is coming.
               </h3>
               <p className="mx-auto mt-3 max-w-lg text-sm leading-7 text-[#d9c5b5]/70">
-                We're preparing the Pikaboo creator community.
+                We&apos;re preparing the Pikaboo creator community.
                 Featured profiles will appear here as onboarding
                 and verification are completed.
               </p>
@@ -177,7 +177,7 @@ export default async function HomePage() {
                 Shop the collection
               </h2>
               <p className="mt-3 text-sm text-[#d6c3b3]/70">
-                Preview products. Inventory and checkout are not yet available.
+                Browse the catalog preview. Secure checkout is coming soon.
               </p>
             </div>
             <Link
@@ -191,12 +191,7 @@ export default async function HomePage() {
           {featured.length > 0 ? (
             <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
               {featured.slice(0, 4).map((product) => (
-                <div
-                  key={product.id}
-                  className="overflow-hidden rounded-none border border-[#5d4438] bg-[#21191a] p-2"
-                >
-                  <ProductCard product={product} />
-                </div>
+                <ProductCard key={product.id} product={product} />
               ))}
             </div>
           ) : (
@@ -220,7 +215,7 @@ export default async function HomePage() {
           )}
         </section>
 
-        <section className="mt-16 overflow-hidden rounded-[1.5rem] border border-[#7a583d] bg-[linear-gradient(115deg,#281b1d,#100c0e)] px-6 py-12 sm:px-10">
+        <section className="mt-16 overflow-hidden rounded-none border border-[#7a583d] bg-[linear-gradient(115deg,#281b1d,#100c0e)] px-6 py-12 sm:px-10">
           <div className="grid items-center gap-8 md:grid-cols-[1fr_auto]">
             <div>
               <p className="text-xs uppercase tracking-[0.3em] text-[#cba36d]">
@@ -244,3 +239,4 @@ export default async function HomePage() {
     </div>
   );
 }
+

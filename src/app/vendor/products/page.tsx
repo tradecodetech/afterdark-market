@@ -75,7 +75,7 @@ export default async function VendorProductsPage() {
                     <form action={deleteVendorProduct}>
                       <input type="hidden" name="productId" value={product.id} />
                       <button type="submit" className={textLinkClass("danger")}>
-                        Delete
+                        Archive
                       </button>
                     </form>
                   </td>
@@ -88,3 +88,4 @@ export default async function VendorProductsPage() {
     </div>
   );
 }
+

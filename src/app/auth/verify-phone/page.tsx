@@ -15,6 +15,13 @@ export default async function VerifyPhonePage() {
   });
 
   if (user.phoneVerified) redirect("/account");
+  if (process.env.NODE_ENV === "production") return (
+    <section className="mx-auto max-w-lg px-4 py-16 text-center">
+      <h1 className="font-display text-2xl">Phone verification coming soon</h1>
+      <p className="mt-4 text-sm text-neutral-500">SMS verification is not connected yet. Your phone number will not be marked verified until real verification is available.</p>
+      <Link href="/account" className="mt-6 inline-block underline">Continue to your account</Link>
+    </section>
+  );
 
   return (
     <div className="mx-auto flex max-w-sm flex-col gap-6 px-4 py-16">
@@ -43,3 +50,4 @@ export default async function VerifyPhonePage() {
     </div>
   );
 }
+

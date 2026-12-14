@@ -12,6 +12,7 @@ export default async function AdminVendorEditPage({
   const vendor = await prisma.vendor.findUnique({ where: { id } });
   if (!vendor) notFound();
 
+  const { apiKey, ...safeVendor } = vendor;
   const syncLogs =
     vendor.integrationType === "API"
       ? await prisma.vendorSyncLog.findMany({
@@ -34,18 +35,18 @@ export default async function AdminVendorEditPage({
           <li>A product feed URL that returns JSON (a REST endpoint, not a PDF/spreadsheet they email you)</li>
           <li>How to authenticate — usually an API key or bearer token</li>
           <li>A sample response so you can see their field names (what do they call price, stock, sku, image?)</li>
-          <li>Whether price is in cents or dollars, and what currency</li>
+          <li>Whether price is retail or wholesale, in USD cents or dollars (current adapter requires retail USD cents)</li>
           <li>Whether stock is a real-time count or just in-stock/out-of-stock</li>
           <li>Their category names, so you can map them to yours (below)</li>
           <li>Any rate limit on the feed (how often you&apos;re allowed to poll it)</li>
         </ul>
         <p className="mt-2 text-neutral-600 dark:text-neutral-400">
-          Manual/CSV vendors don&apos;t need any of this — just switch integration
+          Production API connections need an approved HTTPS host in VENDOR_FEED_HOSTS. Imported new products are hidden drafts. Manual/CSV vendors don&apos;t need any of this — just switch integration
           type to Manual below.
         </p>
       </Card>
 
-      <VendorEditForm vendor={vendor} />
+      <VendorEditForm vendor={{ ...safeVendor, hasApiKey: Boolean(apiKey) }} />
 
       {vendor.integrationType === "API" && (
         <SyncPanel vendorId={vendor.id} logs={syncLogs} />
@@ -53,3 +54,4 @@ export default async function AdminVendorEditPage({
     </div>
   );
 }
+

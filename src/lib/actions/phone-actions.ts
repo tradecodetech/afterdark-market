@@ -15,7 +15,7 @@ function generateCode(): string {
 // caller to display — same transparent-mock approach as the payment
 // provider. Swap in Twilio/Vonage/etc. here for production; nothing else
 // in the verification flow needs to change.
-export async function createPhoneVerificationCode(userId: string, phone: string) {
+async function createPhoneVerificationCode(userId: string, phone: string) {
   const code = generateCode();
   await prisma.phoneVerificationCode.create({
     data: {
@@ -36,6 +36,7 @@ export async function requestPhoneCode(
   _prevState: PhoneActionState,
   formData: FormData,
 ): Promise<PhoneActionState> {
+  if (process.env.NODE_ENV === "production") return { error: "Phone verification is temporarily unavailable." };
   const session = await auth();
   if (!session?.user) redirect("/auth/login");
 
@@ -56,6 +57,7 @@ export async function verifyPhoneCode(
   _prevState: PhoneActionState,
   formData: FormData,
 ): Promise<PhoneActionState> {
+  if (process.env.NODE_ENV === "production") return { error: "Phone verification is temporarily unavailable." };
   const session = await auth();
   if (!session?.user) redirect("/auth/login");
 
@@ -84,3 +86,4 @@ export async function verifyPhoneCode(
 
   redirect("/?verified=1");
 }
+

@@ -28,7 +28,7 @@ function parseMapping(raw: string | null): Record<string, string> {
   }
 }
 
-export default function VendorEditForm({ vendor }: { vendor: Vendor }) {
+export default function VendorEditForm({ vendor }: { vendor: Omit<Vendor, "apiKey"> & { hasApiKey: boolean } }) {
   const [state, formAction, pending] = useActionState(updateVendor, undefined);
   const [integrationType, setIntegrationType] = useState(vendor.integrationType);
   const mapping = parseMapping(vendor.fieldMapping);
@@ -95,13 +95,15 @@ export default function VendorEditForm({ vendor }: { vendor: Vendor }) {
               API key (sent as Bearer token)
               <input
                 name="apiKey"
-                defaultValue={vendor.apiKey ?? ""}
-                placeholder="optional"
+                type="password"
+                autoComplete="new-password"
+                placeholder={vendor.hasApiKey ? "Stored — leave blank to retain" : "Optional"}
                 className={fieldClass()}
               />
             </label>
           </div>
 
+          {vendor.hasApiKey && <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="clearKey" /> Remove saved API key</label>}
           <div>
             <p className="text-sm font-medium">Field mapping</p>
             <p className="text-xs text-neutral-500">
@@ -135,3 +137,4 @@ export default function VendorEditForm({ vendor }: { vendor: Vendor }) {
     </form>
   );
 }
+

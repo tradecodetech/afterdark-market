@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { redirect } from "next/navigation";
 
 const links = [
   { href: "/admin/community", label: "Community" },
@@ -9,11 +12,15 @@ const links = [
   { href: "/admin/users", label: "Users" },
 ];
 
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const session = await auth();
+  if (!session?.user?.id) redirect("/auth/login?callbackUrl=/admin");
+  const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: { role: true } });
+  if (user?.role !== "ADMIN") redirect("/");
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
       <h1 className="font-display text-2xl tracking-tight">Admin</h1>
-      <nav className="mt-5 flex gap-1 border-b border-neutral-200 text-sm dark:border-neutral-800">
+      <nav className="mt-5 flex flex-wrap gap-1 border-b border-neutral-200 text-sm dark:border-neutral-800">
         {links.map((link) => (
           <Link
             key={link.href}
@@ -28,3 +35,4 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     </div>
   );
 }
+

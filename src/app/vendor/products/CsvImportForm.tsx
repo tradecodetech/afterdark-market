@@ -10,7 +10,7 @@ export default function CsvImportForm() {
   return (
     <form action={formAction} className="flex flex-col gap-2">
       <p className="text-xs text-neutral-500">
-        Columns: title,description,price,stock,sku,imageUrl,categorySlug
+        Columns: title,description,price,stock,sku,imageUrl,categorySlug. USD prices in dollars; new products are hidden drafts.
       </p>
       <input
         type="file"
@@ -27,3 +27,4 @@ export default function CsvImportForm() {
     </form>
   );
 }
+

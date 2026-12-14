@@ -38,6 +38,15 @@ export default async function VendorOrdersPage() {
                 {item.order.shippingCity}, {item.order.shippingState}
               </p>
 
+              {item.fulfillmentStatus === "UNFULFILLED" && (
+                <address className="mt-3 text-sm not-italic text-neutral-600 dark:text-neutral-300">
+                  <span className="font-semibold">Shipping address</span>
+                  <div>{item.order.shippingLine1}</div>
+                  {item.order.shippingLine2 && <div>{item.order.shippingLine2}</div>}
+                  <div>{item.order.shippingCity}, {item.order.shippingState} {item.order.shippingPostal}</div>
+                  <div>{item.order.shippingCountry}</div>
+                </address>
+              )}
               {item.fulfillmentStatus === "UNFULFILLED" ? (
                 <form
                   action={markOrderItemShipped}
@@ -68,3 +77,4 @@ export default async function VendorOrdersPage() {
     </div>
   );
 }
+

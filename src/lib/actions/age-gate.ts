@@ -9,9 +9,12 @@ export async function confirmAgeGate(formData: FormData) {
   cookieStore.set(AGE_GATE_COOKIE, "1", {
     maxAge: 60 * 60 * 24 * 365,
     httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
   });
-  const redirectTo = (formData.get("redirectTo") as string) || "/";
-  redirect(redirectTo);
+  const redirectTo = String(formData.get("redirectTo") ?? "/");
+  const safe = redirectTo.startsWith("/") && !redirectTo.startsWith("//") && !redirectTo.includes("\\") && !/[\r\n]/.test(redirectTo);
+  redirect(safe ? redirectTo : "/");
 }
+

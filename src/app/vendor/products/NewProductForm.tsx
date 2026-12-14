@@ -33,6 +33,7 @@ export default function NewProductForm({
           placeholder="Price (USD)"
           type="number"
           step="0.01"
+          min="0.01"
           required
           className={fieldClass()}
         />
@@ -41,6 +42,8 @@ export default function NewProductForm({
           placeholder="Stock"
           type="number"
           defaultValue={0}
+          min={0}
+          step={1}
           className={fieldClass()}
         />
         <select name="categorySlug" required className={fieldClass()}>
@@ -58,8 +61,9 @@ export default function NewProductForm({
       {state?.success && <p className="text-sm text-green-600">{state.success}</p>}
 
       <Button type="submit" disabled={pending} className="self-start">
-        {pending ? "Adding…" : "Add product"}
+        {pending ? "Saving…" : "Save draft"}
       </Button>
     </form>
   );
 }
+

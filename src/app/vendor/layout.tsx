@@ -11,10 +11,12 @@ export default async function VendorLayout({
   const session = await auth();
   if (!session?.user?.vendorId) redirect("/");
 
+  const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: { role: true, vendorId: true } });
+  if (!user || user.vendorId !== session.user.vendorId || !["VENDOR", "ADMIN"].includes(user.role)) redirect("/");
   const vendor = await prisma.vendor.findUnique({
     where: { id: session.user.vendorId },
   });
-  if (!vendor) redirect("/");
+  if (!vendor || !vendor.approved) redirect("/");
 
   const links = [
     { href: "/vendor/products", label: "Products" },
@@ -43,3 +45,4 @@ export default async function VendorLayout({
     </div>
   );
 }
+

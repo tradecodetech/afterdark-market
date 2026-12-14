@@ -12,9 +12,7 @@ export default function RegisterPage() {
         </span>
         <h1 className="mt-4 font-display text-2xl tracking-tight">Create account</h1>
         <p className="mt-2 text-sm text-neutral-500">
-          You must be {MINIMUM_AGE} or older to register. A verified phone
-          number is required — it keeps one account per person and cuts
-          down on spam and harassment.
+          You must be {MINIMUM_AGE} or older to register. Phone verification is temporarily unavailable while we set up SMS.
         </p>
       </div>
       <Card>
@@ -29,3 +27,4 @@ export default function RegisterPage() {
     </div>
   );
 }
+

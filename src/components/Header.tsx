@@ -48,7 +48,7 @@ export default async function Header() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#c69a62]/30 bg-[#100c0e]/95 text-[#f8f0e7] shadow-xl shadow-black/30 backdrop-blur-xl">
-      {session?.user && !phoneVerified && (
+      {session?.user && !phoneVerified && process.env.NODE_ENV !== "production" && (
         <div className="border-b border-[#c69a62]/30 bg-[#2b2119] px-4 py-2 text-center text-xs text-[#f0c98c]">
           <Link
             href="/auth/verify-phone"
@@ -193,3 +193,4 @@ export default async function Header() {
     </header>
   );
 }
+
