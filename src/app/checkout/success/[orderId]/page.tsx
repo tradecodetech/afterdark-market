@@ -17,6 +17,7 @@ export default async function CheckoutSuccessPage({
   });
 
   if (!order || order.userId !== session.user.id) notFound();
+  if (order.status !== "PAID") redirect("/account");
 
   return (
     <div className="mx-auto max-w-xl px-4 py-20 text-center">
@@ -38,3 +39,4 @@ export default async function CheckoutSuccessPage({
     </div>
   );
 }
+

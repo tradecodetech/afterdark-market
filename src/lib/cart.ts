@@ -1,15 +1,11 @@
 import { prisma } from "@/lib/prisma";
 
 export async function getOrCreateCart(userId: string) {
-  const existing = await prisma.cart.findUnique({
+  return prisma.cart.upsert({
     where: { userId },
-    include: { items: { include: { product: true } } },
-  });
-  if (existing) return existing;
-
-  return prisma.cart.create({
-    data: { userId },
-    include: { items: { include: { product: true } } },
+    create: { userId },
+    update: {},
+    include: { items: { include: { product: { include: { vendor: { select: { approved: true } } } } } } },
   });
 }
 
@@ -21,3 +17,4 @@ export async function getCartCount(userId: string): Promise<number> {
   if (!cart) return 0;
   return cart.items.reduce((sum, item) => sum + item.quantity, 0);
 }
+

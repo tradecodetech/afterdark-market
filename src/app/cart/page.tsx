@@ -1,6 +1,6 @@
 
 import Link from "next/link";
-import Image from "next/image";
+import ProductImage from "@/components/ProductImage";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getOrCreateCart } from "@/lib/cart";
@@ -9,11 +9,10 @@ import {
   updateCartItemQuantity,
 } from "@/lib/actions/cart-actions";
 import { formatCents } from "@/lib/constants";
-import { fieldClass } from "@/components/ui/field";
 import { textLinkClass } from "@/components/ui/button-styles";
-import Badge from "@/components/ui/Badge";
 
-export default async function CartPage() {
+export default async function CartPage({ searchParams }: PageProps<"/cart">) {
+  const params = await searchParams;
   const session = await auth();
 
   if (!session?.user) {
@@ -22,13 +21,10 @@ export default async function CartPage() {
 
   const cart = await getOrCreateCart(session.user.id);
 
-  const unitPrice = (item: (typeof cart.items)[number]) =>
-    item.unitPriceOverride ?? item.product.price;
-
-  const subtotal = cart.items.reduce(
-    (sum, item) => sum + unitPrice(item) * item.quantity,
-    0,
-  );
+  const available = (item: (typeof cart.items)[number]) =>
+    item.product.isActive && item.product.vendor.approved && item.product.price > 0 && item.quantity <= item.product.stock && item.quantity > 0;
+  const unitPrice = (item: (typeof cart.items)[number]) => item.product.price;
+  const subtotal = cart.items.filter(available).reduce((sum, item) => sum + unitPrice(item) * item.quantity, 0);
 
   return (
     <main className="min-h-screen bg-[#090909] px-4 py-12 text-[#f6f0e6] sm:py-20">
@@ -46,7 +42,7 @@ export default async function CartPage() {
           marketplace for launch.
         </p>
 
-        <div className="mt-8 rounded-2xl border border-[#c7a76e]/30 bg-[#17130e] p-5">
+        <div className="mt-8 rounded-none border border-[#c7a76e]/30 bg-[#17130e] p-5">
           <h2 className="font-semibold text-[#e5c58e]">
             Checkout coming soon
           </h2>
@@ -58,8 +54,9 @@ export default async function CartPage() {
           </p>
         </div>
 
+        {params.error && <p role="alert" className="mt-5 text-sm text-red-300">Please choose a valid quantity within current stock, or remove the unavailable item.</p>}
         {cart.items.length === 0 ? (
-          <div className="mt-10 rounded-3xl border border-[#a98b58]/25 bg-[#11100e] px-6 py-16 text-center">
+          <div className="mt-10 rounded-none border border-[#a98b58]/25 bg-[#11100e] px-6 py-16 text-center">
             <div className="text-4xl text-[#c7a76e]">
               ✦
             </div>
@@ -69,31 +66,30 @@ export default async function CartPage() {
             </h2>
 
             <p className="mt-3 text-sm text-[#c7c1b6]">
-              Discover what's coming to the Pikaboo marketplace.
+              Discover what&apos;s coming to the Pikaboo marketplace.
             </p>
 
             <Link
               href="/products"
-              className="mt-7 inline-flex rounded-xl bg-[#c7a76e] px-6 py-3 font-semibold text-[#100d09] transition hover:bg-[#e0c18a]"
+              className="mt-7 inline-flex rounded-none bg-[#c7a76e] px-6 py-3 font-semibold text-[#100d09] transition hover:bg-[#e0c18a]"
             >
               Explore products
             </Link>
           </div>
         ) : (
           <>
-            <ul className="mt-10 divide-y divide-[#a98b58]/20 rounded-3xl border border-[#a98b58]/25 bg-[#11100e] px-5 sm:px-8">
+            <ul className="mt-10 divide-y divide-[#a98b58]/20 rounded-none border border-[#a98b58]/25 bg-[#11100e] px-5 sm:px-8">
               {cart.items.map((item) => (
                 <li
                   key={item.id}
                   className="flex flex-wrap items-start gap-4 py-6 sm:flex-nowrap"
                 >
-                  <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-[#201c17]">
-                    <Image
+                  <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-none bg-[#201c17]">
+                    <ProductImage
                       src={item.product.imageUrl}
                       alt={item.product.title}
-                      fill
                       sizes="96px"
-                      className="object-cover"
+                      className="object-contain"
                     />
                   </div>
 
@@ -110,11 +106,7 @@ export default async function CartPage() {
                         {formatCents(unitPrice(item))}
                       </span>
 
-                      {item.unitPriceOverride != null && (
-                        <Badge tone="brand">
-                          Group buy price
-                        </Badge>
-                      )}
+                      {!available(item) && <span className="text-red-300">Unavailable at this quantity</span>}
                     </div>
 
                     <form
@@ -140,8 +132,10 @@ export default async function CartPage() {
                         name="quantity"
                         defaultValue={item.quantity}
                         min={0}
-                        max={item.product.stock}
-                        className={`${fieldClass("w-20 px-2 py-1")} text-neutral-900`}
+                        max={Math.max(0, item.product.stock)}
+                        step={1}
+                        required
+                        className="w-20 border border-[#705946] bg-[#1b1516] px-2 py-1 text-[#f8f0e7]"
                       />
 
                       <button
@@ -155,9 +149,7 @@ export default async function CartPage() {
 
                   <div className="flex flex-col items-end gap-3">
                     <span className="font-semibold text-[#f6f0e6]">
-                      {formatCents(
-                        unitPrice(item) * item.quantity,
-                      )}
+                      {available(item) ? formatCents(unitPrice(item) * item.quantity) : "—"}
                     </span>
 
                     <form action={removeCartItem}>
@@ -179,9 +171,9 @@ export default async function CartPage() {
               ))}
             </ul>
 
-            <div className="mt-6 flex items-center justify-between rounded-2xl border border-[#a98b58]/25 bg-[#11100e] p-6">
+            <div className="mt-6 flex items-center justify-between rounded-none border border-[#a98b58]/25 bg-[#11100e] p-6">
               <span className="text-[#c7c1b6]">
-                Preview subtotal
+                Available items subtotal
               </span>
 
               <span className="text-2xl font-semibold text-[#e5c58e]">
@@ -196,7 +188,7 @@ export default async function CartPage() {
 
             <Link
               href="/products"
-              className="mt-6 flex w-full justify-center rounded-xl border border-[#c7a76e]/50 px-6 py-3 font-semibold text-[#ead4ad] transition hover:bg-[#c7a76e]/10"
+              className="mt-6 flex w-full justify-center rounded-none border border-[#c7a76e]/50 px-6 py-3 font-semibold text-[#ead4ad] transition hover:bg-[#c7a76e]/10"
             >
               Continue exploring products
             </Link>
@@ -206,3 +198,4 @@ export default async function CartPage() {
     </main>
   );
 }
+

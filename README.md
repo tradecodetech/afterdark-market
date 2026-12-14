@@ -1,5 +1,7 @@
 # Pikaboo
 
+**Current status:** prelaunch catalog preview. Checkout, paid community actions, rewards and group buys are disabled. See [Phase 2 launch handoff](PHASE2-LAUNCH.md) before onboarding suppliers or configuring a live processor. The demo setup below describes the earlier prototype; never seed production or use its demo accounts for live operations.
+
 An adult-products marketplace/dropshipping storefront — think Temu, but
 18+. Customers browse a multi-vendor catalog, checkout, and orders are
 routed to the manufacturer/vendor who owns each item. Vendors can connect
@@ -151,3 +153,4 @@ prisma/
   schema.prisma          data model
   seed.ts                 demo data
 ```
+

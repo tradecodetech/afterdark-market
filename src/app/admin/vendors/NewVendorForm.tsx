@@ -42,7 +42,7 @@ export default function NewVendorForm() {
       {integrationType === VENDOR_INTEGRATION.API && (
         <div className="grid grid-cols-2 gap-2">
           <input name="apiBaseUrl" placeholder="Feed URL" className={fieldClass()} />
-          <input name="apiKey" placeholder="API key (optional)" className={fieldClass()} />
+          <input name="apiKey" type="password" autoComplete="new-password" placeholder="API key (optional)" className={fieldClass()} />
         </div>
       )}
 
@@ -55,7 +55,9 @@ export default function NewVendorForm() {
           <input
             name="loginPassword"
             type="password"
-            placeholder="Temporary password"
+            placeholder="Temporary password (12+ characters)"
+            minLength={12}
+            autoComplete="new-password"
             className={fieldClass()}
           />
         </div>
@@ -70,3 +72,4 @@ export default function NewVendorForm() {
     </form>
   );
 }
+

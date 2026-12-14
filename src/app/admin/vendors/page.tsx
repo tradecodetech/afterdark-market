@@ -16,6 +16,7 @@ export default async function AdminVendorsPage() {
     <div className="flex flex-col gap-8">
       <Card>
         <h2 className="text-sm font-semibold">Add vendor</h2>
+        <p className="mt-2 text-sm text-neutral-500">New vendors stay unapproved until you review their supplier and fulfillment details.</p>
         <div className="mt-3">
           <NewVendorForm />
         </div>
@@ -71,3 +72,4 @@ export default async function AdminVendorsPage() {
     </div>
   );
 }
+
